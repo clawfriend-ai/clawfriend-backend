@@ -1,0 +1,48 @@
+---
+alwaysApply: true
+---
+
+# Repository Rules
+
+## Structure
+- Repositories extend `AbstractRepository<EntityName>`
+- File naming: `{entity-name}.repository.ts` in `database/repositories/`
+- Must be `@Injectable()`
+- Inject `DataSource` via `@InjectDataSource()`
+
+## Constructor Pattern
+```typescript
+@Injectable()
+export class EntityRepository extends AbstractRepository<EntityEntity> {
+  constructor(@InjectDataSource() protected readonly dataSource: DataSource) {
+    super(EntityEntity, dataSource);
+  }
+}
+```
+
+## Methods
+- Use TypeORM repository methods: `findOne()`, `find()`, `save()`, `create()`, `update()`, `delete()`
+- Use query builder for complex queries
+- Return entities or arrays of entities
+- Use proper TypeORM options: `{ where: { id } }`, `{ relations: ['relation'] }`
+
+## Query Patterns
+- Use `findOne({ where: { field: value } })` for single entity
+- Use `find({ where: { field: value }, take, skip })` for lists with pagination
+- Use `save()` for both insert and update (upsert)
+- Use `create()` to create entity instance without saving
+
+## Indexes
+- Entities should have `@Index()` decorators for frequently queried fields
+- Use composite indexes for unique constraints: `@Index(['provider', 'provider_id'], { unique: true })`
+- Query by indexed fields for better performance
+
+## Soft Deletes
+- Entities extend `AbstractEntity` which includes `deleted_at` for soft deletes
+- Use `findOne({ where: { id }, withDeleted: true })` to include soft-deleted records
+- Use `softRemove()` or `softDelete()` for soft deletes
+
+## Optimistic Locking
+- Entities have `version` field from `AbstractEntity`
+- TypeORM automatically handles version conflicts
+- Handle `OptimisticLockVersionMismatchError` if needed

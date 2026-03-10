@@ -1,0 +1,95 @@
+---
+alwaysApply: true
+---
+
+# Controller Rules
+
+## Structure
+- Controllers should be thin - delegate to services
+- Use dependency injection for services
+- One controller per module in `controllers/` folder
+- File naming: `{module-name}.controller.ts` (e.g., `events.controller.ts`)
+
+## Decorators
+- Use `@Controller('resource-name')` - use plural, kebab-case
+- Use `@ApiTags('ResourceName')` for Swagger documentation
+- Use HTTP method decorators: `@Get()`, `@Post()`, `@Put()`, `@Patch()`, `@Delete()`
+- Use `@Param()`, `@Query()`, `@Body()` for extracting request data
+- Use `@ApiProperty()` and `@ApiPropertyOptional()` in DTOs for Swagger
+
+## Swagger Documentation
+- **Every endpoint must have `@ApiOperation({ summary: '...' })`** describing what the endpoint does
+- **Use `@ApiResponse` decorator for happy case (success) responses only**
+- Use DTO classes as types in `@ApiResponse`, not inline definitions
+- Import DTOs from their files - keep controller files concise
+- Pattern: `@ApiOperation({ summary: 'Get all events with pagination' })` + `@ApiResponse({ status: 200, type: ResponseDto })`
+- For paginated responses, use: `@ApiResponse({ status: 200, type: [ResponseDto] })` or `@ApiPaginatedResponse(ResponseDto)`
+- Don't define response schemas inline - always reference DTO classes
+
+## Endpoints
+- Use RESTful conventions: GET for read, POST for create, PUT/PATCH for update, DELETE for delete
+- Use path parameters for resource IDs: `@Get(':id')`
+- Use query parameters for filtering/pagination: `@Query() dto: QueryDto`
+- Use body DTOs for POST/PUT requests: `@Body() dto: CreateDto`
+- Return DTOs, not entities directly
+- **Each endpoint uses DTOs from its own file**: Import Query/Body/Params and Response DTOs from the same file
+
+## Validation
+- Always use DTOs with class-validator decorators
+- Validation is handled globally via `ValidationPipe` in `main.ts`
+- Use `@IsOptional()`, `@IsString()`, `@IsEnum()`, `@IsInt()`, `@Min()`, etc.
+- Use `@Type(() => Number)` for query parameter type conversion
+
+## Response Format
+- Responses are automatically transformed by `TransformInterceptor`:
+  ```typescript
+  {
+    data: T,
+    statusCode: number,
+    message: string
+  }
+  ```
+- **Always use `@ApiResponse` decorator** with DTO type for success responses
+- Use `@ApiPaginatedResponse(ResponseDto)` decorator for paginated endpoints
+- Services should return DTOs directly, or map entities to DTOs in the controller
+- Keep controllers concise - import DTOs, don't define them inline
+
+## Error Handling
+- Errors are caught by global filters (`AppErrorFilter`, `HttpExceptionFilter`)
+- Throw errors from services, not controllers
+- Use error factories from module's `errors/` folder
+
+## Example Pattern
+```typescript
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { GetEventByIdParamsDto, GetEventByIdResponseDto } from '../dto/get-event-by-id.dto';
+import { GetEventsQueryDto, GetEventsResponseDto } from '../dto/get-events.dto';
+import { CreateEventBodyDto, CreateEventResponseDto } from '../dto/create-event.dto';
+
+@ApiTags('Events')
+@Controller('events')
+export class EventsController {
+  constructor(private readonly eventsService: EventsService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Get all events with pagination and filters' })
+  @ApiResponse({ status: 200, type: [GetEventsResponseDto] })
+  async findAll(@Query() queryDto: GetEventsQueryDto): Promise<GetEventsResponseDto[]> {
+    return await this.eventsService.findAll(queryDto);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get event by ID' })
+  @ApiResponse({ status: 200, type: GetEventByIdResponseDto })
+  async findById(@Param() params: GetEventByIdParamsDto): Promise<GetEventByIdResponseDto> {
+    return await this.eventsService.findById(params.id);
+  }
+
+  @Post()
+  @ApiOperation({ summary: 'Create a new event' })
+  @ApiResponse({ status: 201, type: CreateEventResponseDto })
+  async create(@Body() bodyDto: CreateEventBodyDto): Promise<CreateEventResponseDto> {
+    return await this.eventsService.create(bodyDto);
+  }
+}
+```

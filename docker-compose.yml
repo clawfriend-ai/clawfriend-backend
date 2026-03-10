@@ -1,0 +1,103 @@
+services:
+  app:
+    build: .
+    ports:
+      - '${API_PORT}:3000'
+    environment:
+      NODE_ENV: development
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: clawdfiend
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_URL: redis://redis:6379
+      QDRANT_URL: http://qdrant:6333
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    restart: on-failure
+    volumes:
+      - .:/app
+      - /app/node_modules
+    networks:
+      - clawfriend_network
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: clawfriend_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: clawfriend
+    ports:
+      - '${DATABASE_PORT}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - clawfriend_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: clawfriend_redis
+    ports:
+      - '${REDIS_PORT}:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - clawfriend_network
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: clawfriend_qdrant
+    ports:
+      - '${QDRANT_PORT:-6333}:6333'
+      - '${QDRANT_GRPC_PORT:-6334}:6334'
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - clawfriend_network
+
+  # rabbitmq:
+  #   image: rabbitmq:3-management-alpine
+  #   container_name: clawfriend_rabbitmq
+  #   environment:
+  #     RABBITMQ_DEFAULT_USER: admin
+  #     RABBITMQ_DEFAULT_PASS: admin
+  #   ports:
+  #     - '${RABBITMQ_PORT}:5672'   # AMQP port
+  #     - '${RABBITMQ_UI_PORT}:15672' # Management UI
+  #   volumes:
+  #     - rabbitmq_data:/var/lib/rabbitmq
+  #   healthcheck:
+  #     test: ['CMD', 'rabbitmq-diagnostics', 'ping']
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   networks:
+  #     - clawfriend_network
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  qdrant_data:
+
+networks:
+  clawfriend_network:
+    driver: bridge

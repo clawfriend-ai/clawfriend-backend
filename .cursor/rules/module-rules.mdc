@@ -1,0 +1,57 @@
+---
+alwaysApply: true
+---
+
+# Module Rules
+
+> See `.cursor/rules/folder-structure.mdc` for complete module folder structure
+
+## Structure
+- Each feature module in `modules/{module-name}/`
+- Module file: `{module-name}.module.ts`
+- Must use `@Module()` decorator
+
+## Module Configuration
+```typescript
+@Module({
+  imports: [
+    // TypeORM entities
+    TypeOrmModule.forFeature([EntityName]),
+    // Infrastructure modules
+    RedisCacheModule,
+    MessagingModule,
+    // Provider modules
+    PolymarketModule,
+    // Other feature modules if needed
+  ],
+  controllers: [ModuleController],
+  providers: [ModuleService],
+  exports: [ModuleService], // Export if used in other modules
+})
+export class ModuleName {}
+```
+
+## Imports
+- Import TypeORM entities: `TypeOrmModule.forFeature([EntityEntity, RelatedEntity])`
+- Import infrastructure: `RedisCacheModule`, `MessagingModule`, `DatabaseModule`
+- Import providers: `PolymarketModule` (if needed)
+- Import other feature modules if using their services
+
+## Controllers
+- List all controllers in `controllers: []`
+- Controllers handle HTTP requests
+
+## Providers
+- List all services in `providers: []`
+- Services contain business logic
+- Repositories are provided by TypeORM, don't add to providers
+
+## Exports
+- Export services that are used in other modules
+- Don't export controllers
+- Don't export repositories (use TypeORM's `forFeature` instead)
+
+## Module Registration
+- Register feature modules in `bootstrap/api/app.module.ts` for API
+- Register in `bootstrap/websocket/app.module.ts` for WebSocket
+- Register in `bootstrap/scheduler/app.module.ts` for Scheduler

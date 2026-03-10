@@ -1,0 +1,81 @@
+---
+alwaysApply: true
+---
+
+# Service Rules
+
+## Structure
+- Services contain business logic
+- One service per module in `services/` folder
+- File naming: `{module-name}.service.ts` (e.g., `events.service.ts`)
+- Must be `@Injectable()`
+
+## Dependency Injection
+- Inject repositories via constructor
+- Inject other services via constructor
+- Inject providers using `@Inject(PROVIDER_TOKEN)`
+- Inject cache service: `private readonly cacheService: CacheService`
+- Use readonly for injected dependencies
+
+## Methods
+- Use async/await, not promises
+- **For API endpoints**: Services should return DTOs, not entities
+- Map entities to DTOs in service methods before returning
+- Use repository methods for database operations
+- Throw errors using error factories from module's `errors/` folder
+- Add JSDoc comments for public methods explaining purpose
+
+## Error Handling
+- Always check if entity exists before operations
+- Throw errors using module's error factory: `throw EventErrors.eventNotFound({ id })`
+- Errors are caught by global filters automatically
+- Use descriptive error messages with context
+
+## Caching
+- Use `CacheService` for caching frequently accessed data
+- Cache keys should be in `@shared/constants/cache-keys.constant.ts`
+- Invalidate cache on updates/deletes
+
+## Provider Integration
+- Use `IProviderAdapter` interface for provider interactions
+- Inject provider using `@Inject(PROVIDER_TOKEN)`
+- Handle provider errors appropriately
+
+## Business Logic
+- Keep business logic in services, not in entities or controllers
+- Use entity methods for simple calculations: `event.getVolume()`, `market.getCurrentPrice()`
+- Complex business logic should be in service methods
+- Services can call other services if needed
+
+## Example Pattern
+```typescript
+@Injectable()
+export class EventsService {
+  constructor(
+    private readonly eventRepository: EventRepository,
+    @Inject(POLYMARKET_PROVIDER)
+    private readonly providerAdapter: IProviderAdapter,
+    private readonly cacheService: CacheService,
+  ) {}
+
+  /**
+   * Find event by ID
+   * @param id - Event UUID
+   * @returns Event response DTO
+   * @throws EventErrors.eventNotFound if not found
+   */
+  async findById(id: string): Promise<GetEventByIdResponseDto> {
+    const event = await this.eventRepository.findOne({ where: { id } });
+    if (!event) {
+      throw EventErrors.eventNotFound({ id });
+    }
+    
+    // Map entity to DTO
+    const dto = new GetEventByIdResponseDto();
+    dto.id = event.id;
+    dto.title = event.title;
+    // ... map other fields
+    return dto;
+  }
+}
+```

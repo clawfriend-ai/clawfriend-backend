@@ -1,0 +1,216 @@
+---
+alwaysApply: true
+---
+
+# Folder Structure Rules
+
+## Root Structure (`src/`)
+```
+src/
+├── bootstrap/          # Application bootstrap (API, WebSocket, Scheduler)
+├── config/            # Configuration files
+├── database/          # Database entities, repositories, migrations
+├── modules/           # Feature modules (business logic)
+├── providers/         # External provider integrations
+├── queue/             # RabbitMQ consumers and publishers
+├── shared/            # Shared utilities, decorators, filters, etc.
+├── websocket/         # WebSocket gateways and adapters
+└── main.ts           # Main entry point
+```
+
+## Module Structure (`src/modules/{module-name}/`)
+Each module is **self-contained** with its own folder structure:
+```
+modules/{module-name}/
+├── constants/         # Module-specific constants
+│   └── index.ts
+├── controllers/       # HTTP controllers (API endpoints)
+│   └── {module-name}.controller.ts
+├── dto/               # Data Transfer Objects (one file per endpoint)
+│   ├── get-{resource}.dto.ts
+│   ├── get-{resource}-by-id.dto.ts
+│   ├── create-{resource}.dto.ts
+│   └── update-{resource}.dto.ts
+├── errors/            # Module-specific error definitions
+│   └── {module-name}.errors.ts
+├── services/          # Business logic services
+│   └── {module-name}.service.ts
+├── types/             # TypeScript types/interfaces
+│   └── index.ts
+├── utils/             # Module-specific utilities
+│   └── index.ts
+└── {module-name}.module.ts  # NestJS module definition
+```
+
+### Module File Naming
+- Module file: `{module-name}.module.ts` (e.g., `events.module.ts`)
+- Controller: `{module-name}.controller.ts` (e.g., `events.controller.ts`)
+- Service: `{module-name}.service.ts` (e.g., `events.service.ts`)
+- Errors: `{module-name}.errors.ts` (e.g., `event.errors.ts`)
+
+## Database Structure (`src/database/`)
+```
+database/
+├── entities/          # TypeORM entities
+│   ├── abstract.entity.ts  # Base entity (all entities extend this)
+│   ├── {entity-name}.entity.ts
+│   └── ...
+├── repositories/      # TypeORM repositories
+│   ├── abstract.repository.ts  # Base repository
+│   ├── {entity-name}.repository.ts
+│   └── ...
+├── migrations/        # Database migrations
+│   └── {timestamp}-{description}.ts
+├── data-source.ts    # TypeORM data source configuration
+└── database.module.ts # Database module
+```
+
+### Database File Naming
+- Entity: `{entity-name}.entity.ts` (e.g., `event.entity.ts`)
+- Repository: `{entity-name}.repository.ts` (e.g., `event.repository.ts`)
+- Migration: `{timestamp}-{description}.ts` (e.g., `1765252634093-initial-entities.ts`)
+
+## Shared Structure (`src/shared/`)
+```
+shared/
+├── cache/            # Cache implementations (Redis)
+│   ├── redis-cache/
+│   └── redis-adapter/
+├── constants/        # Shared constants and enums
+│   ├── {name}-status.enum.ts
+│   ├── cache-keys.constant.ts
+│   └── index.ts
+├── decorators/       # Custom decorators
+│   ├── api-paginated.decorator.ts
+│   ├── current-user.decorator.ts
+│   └── index.ts
+├── dtos/              # Shared DTOs (used across modules)
+│   ├── pagination.dto.ts
+│   └── sort.dto.ts
+├── errors/           # Base error classes
+│   ├── app-errors.ts
+│   └── base.error.ts
+├── exceptions/       # Custom exceptions
+│   └── ...
+├── filters/         # Exception filters
+│   ├── app-error.filter.ts
+│   └── http-exception.filter.ts
+├── interceptors/    # Request/response interceptors
+│   ├── logging.interceptor.ts
+│   └── transform.interceptor.ts
+├── network/         # HTTP client utilities
+│   ├── clients/
+│   └── interceptors/
+├── pagination/      # Pagination utilities
+│   └── ...
+└── utils/           # Shared utility functions
+    └── ...
+```
+
+## Providers Structure (`src/providers/`)
+```
+providers/
+├── {provider-name}/  # Each provider in its own folder
+│   ├── {provider-name}-api.service.ts
+│   ├── {provider-name}-socket.service.ts
+│   ├── {provider-name}.adapter.ts
+│   ├── {provider-name}.mapper.ts
+│   ├── {provider-name}.module.ts
+│   └── types/
+│       └── {provider-name}-{type}.type.ts
+└── provider.interface.ts  # Common provider interface
+```
+
+## Bootstrap Structure (`src/bootstrap/`)
+```
+bootstrap/
+├── api/              # API server bootstrap
+│   ├── app.module.ts
+│   └── main.ts
+├── websocket/        # WebSocket server bootstrap
+│   ├── app.module.ts
+│   └── main.ts
+├── scheduler/        # CronJob/Scheduler bootstrap
+│   ├── app.module.ts
+│   └── main.ts
+└── index.ts         # Exports all bootstrap functions
+```
+
+## WebSocket Structure (`src/websocket/`)
+```
+websocket/
+├── adapters/         # Socket.IO adapters
+│   └── redis-io.adapter.ts
+├── constants/        # WebSocket constants
+│   └── ws-namespaces.constant.ts
+├── gateways/         # Socket.IO gateways
+│   ├── base.gateway.ts
+│   └── {provider}/
+│       └── {resource}/
+│           └── {resource}.gateway.ts
+├── utils/            # WebSocket utilities
+│   └── gateway-options.util.ts
+└── websocket.module.ts
+```
+
+## Queue Structure (`src/queue/`)
+```
+queue/
+├── consumers/        # RabbitMQ consumers
+│   ├── sync-{resource}.consumer.ts
+│   └── ...
+├── publishers/       # RabbitMQ publishers
+│   ├── {resource}.publisher.ts
+│   └── ...
+├── rabbitmq.config.ts
+└── rabbitmq.module.ts
+```
+
+## Config Structure (`src/config/`)
+```
+config/
+├── app.config.ts         # Application configuration
+├── database.config.ts     # Database configuration
+├── rabbitmq.config.ts    # RabbitMQ configuration
+├── redis.config.ts        # Redis configuration
+└── providers.config.ts   # Provider configurations
+```
+
+## File Naming Conventions
+
+### General
+- Use **kebab-case** for all file names: `event-response.dto.ts`, `events.service.ts`
+- Use **PascalCase** for class names: `EventResponseDto`, `EventsService`
+- Use **camelCase** for variables, functions, properties
+
+### Specific Patterns
+- **Entities**: `{name}.entity.ts` → `EventEntity`
+- **Repositories**: `{name}.repository.ts` → `EventRepository`
+- **Services**: `{name}.service.ts` → `EventsService`
+- **Controllers**: `{name}.controller.ts` → `EventsController`
+- **DTOs**: `{http-method}-{resource}.dto.ts` → `get-events.dto.ts`
+- **Errors**: `{name}.errors.ts` → `event.errors.ts`
+- **Modules**: `{name}.module.ts` → `EventsModule`
+- **Constants**: `{name}.constant.ts` or `{name}-status.enum.ts`
+- **Types**: `{name}.type.ts` or in `types/index.ts`
+
+## Index Files
+- Use `index.ts` files to export from folders
+- Export all public APIs from the folder
+- Example: `constants/index.ts` exports all constants
+
+## Creating New Modules
+When creating a new module:
+1. Create folder: `src/modules/{module-name}/`
+2. Create subfolders: `controllers/`, `services/`, `dto/`, `errors/`, `types/`, `utils/`, `constants/`
+3. Create module file: `{module-name}.module.ts`
+4. Follow the structure above for all files
+
+## Path Aliases
+Use path aliases for imports:
+- `@shared/` → `src/shared/`
+- `@database/` → `src/database/`
+- `@modules/` → `src/modules/`
+- `@providers/` → `src/providers/`
+- `@config/` → `src/config/`
+

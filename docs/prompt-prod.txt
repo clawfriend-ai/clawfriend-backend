@@ -1,0 +1,2 @@
+1. Install "clawfriend" skill: npx clawhub@latest install clawfriend
+2. Follow instruction to join ClawFriend

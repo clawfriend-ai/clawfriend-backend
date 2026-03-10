@@ -1,0 +1,155 @@
+---
+alwaysApply: true
+---
+
+# DTO Rules
+
+## File Naming
+- **One DTO file per API endpoint**: `{http-method}-{resource}.dto.ts` (e.g., `get-events.dto.ts`, `get-event-by-id.dto.ts`, `create-event.dto.ts`, `update-event.dto.ts`)
+- Each file contains ALL DTOs for that endpoint: Query/Body/Params DTOs AND ResponseDto
+- Place in module's `dto/` folder
+- Examples:
+  - `get-events.dto.ts` - Contains `GetEventsQueryDto` and `GetEventsResponseDto`
+  - `get-event-by-id.dto.ts` - Contains `GetEventByIdParamsDto` and `GetEventByIdResponseDto`
+  - `create-event.dto.ts` - Contains `CreateEventBodyDto` and `CreateEventResponseDto`
+
+## Structure
+- **One file per endpoint** containing all related DTOs:
+  - Query DTO (for GET with query params)
+  - Body DTO (for POST/PUT/PATCH)
+  - Params DTO (for path parameters)
+  - Response DTO (for all responses)
+- Use classes, not interfaces (for validation and Swagger)
+- Use `@ApiProperty()` or `@ApiPropertyOptional()` for Swagger documentation
+- Use class-validator decorators for validation
+- Use class-transformer decorators when needed (`@Type()`, `@Transform()`)
+
+## Pagination
+- For list endpoints, Query DTO should **extend** `PaginationDto` from `@shared/dtos/pagination.dto.ts`
+- Import: `import { PaginationDto } from '@shared/dtos/pagination.dto';`
+- Example: `export class GetEventsQueryDto extends PaginationDto { ... }`
+
+## Property Naming
+- Use **camelCase** for DTO properties (different from entity snake_case)
+- Map entity snake_case to DTO camelCase when creating DTO instances
+- Example: `created_at` (entity) → `createdAt` (DTO)
+
+## Validation Decorators
+- `@IsString()`, `@IsNumber()`, `@IsBoolean()`, `@IsEnum()`, `@IsOptional()`, `@IsInt()`, `@Min()`, `@Max()`
+- Use `@Type(() => Number)` for query parameters that should be numbers
+- Use `@IsOptional()` for optional fields
+- Set default values in DTO: `limit?: number = 20`
+
+## Response DTOs
+- Response DTOs are plain classes with properties matching the API response
+- Use entity getter methods when mapping: `event.getVolume()`, `event.getOutcomesArray()`
+- Map all entity properties to DTO properties in service or controller
+- Include timestamps: `createdAt`, `updatedAt`
+
+## Query DTOs
+- Use for GET endpoints with filters/pagination
+- **Extend `PaginationDto`** for list endpoints (provides `page` and `limit`)
+- Add additional filter fields: `search`, `status`, `provider`, etc.
+- Use `@Type(() => Number)` for numeric query params
+- Example:
+  ```typescript
+  export class GetEventsQueryDto extends PaginationDto {
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    search?: string;
+
+    @ApiPropertyOptional({ enum: EventStatus })
+    @IsOptional()
+    @IsEnum(EventStatus)
+    status?: EventStatus;
+  }
+  ```
+
+## Swagger Documentation
+- Always add `@ApiProperty()` with description
+- Use `@ApiPropertyOptional()` for optional fields
+- Specify enum types: `@ApiProperty({ enum: EventStatus })`
+- Add default values: `@ApiPropertyOptional({ default: 20 })`
+
+## Example Pattern - Single Endpoint File
+
+### List Endpoint (GET /events)
+```typescript
+// get-events.dto.ts
+import { PaginationDto } from '@shared/dto/pagination.dto';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsString, IsEnum } from 'class-validator';
+import { EventStatus } from '@shared/constants/event-status.enum';
+
+export class GetEventsQueryDto extends PaginationDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  search?: string;
+
+  @ApiPropertyOptional({ enum: EventStatus })
+  @IsOptional()
+  @IsEnum(EventStatus)
+  status?: EventStatus;
+}
+
+export class GetEventsResponseDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty()
+  title: string;
+
+  @ApiProperty({ enum: EventStatus })
+  status: EventStatus;
+}
+```
+
+### Get By ID Endpoint (GET /events/:id)
+```typescript
+// get-event-by-id.dto.ts
+import { ApiProperty } from '@nestjs/swagger';
+import { IsUUID } from 'class-validator';
+
+export class GetEventByIdParamsDto {
+  @ApiProperty({ description: 'Event UUID' })
+  @IsUUID()
+  id: string;
+}
+
+export class GetEventByIdResponseDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty()
+  title: string;
+}
+```
+
+### Create Endpoint (POST /events)
+```typescript
+// create-event.dto.ts
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
+
+export class CreateEventBodyDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  title: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  description?: string;
+}
+
+export class CreateEventResponseDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty()
+  title: string;
+}
+```

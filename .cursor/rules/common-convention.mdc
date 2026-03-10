@@ -1,0 +1,53 @@
+---
+alwaysApply: true
+---
+
+# Common Conventions
+
+## Absolutly Don't need create markdown files for each update.
+
+## Absolutly Don't generate ts docs for methods
+
+## File Naming
+- Use **kebab-case** for file names: `events.service.ts`, `event-response.dto.ts`
+- Use **PascalCase** for class names: `EventsService`, `EventResponseDto`
+- Use **camelCase** for variables, functions, and properties: `findById`, `eventId`
+- Use **UPPER_SNAKE_CASE** for constants and enums: `EVENT_STATUS`, `PROVIDER_ENUM`
+
+## Database Naming
+- Use **snake_case** for database column names: `created_at`, `event_id`, `provider_id`
+- Use **camelCase** for TypeScript entity properties that map to snake_case columns
+- Always use `@Index` decorator for frequently queried columns
+- Use composite unique indexes: `@Index(['provider', 'provider_id'], { unique: true })`
+
+## Project Structure
+- See `.cursor/rules/folder-structure.mdc` for complete folder structure details
+- Modules are self-contained: `modules/{module-name}/` with `controllers/`, `services/`, `dto/`, `errors/`, `types/`, `utils/`
+- Shared code goes in `shared/`: `decorators/`, `errors/`, `filters/`, `interceptors/`, `constants/`
+- Database code in `database/`: `entities/`, `repositories/`, `migrations/`
+- Providers in `providers/`: external API integrations
+
+## TypeScript Conventions
+- Always use strict TypeScript mode
+- Prefer interfaces for type definitions in `types/` folder
+- Use enums for constants in `constants/` folder
+- Avoid `any` type - use proper types or `unknown`
+- Use readonly for immutable properties
+
+## Import Paths
+- Use path aliases: `@shared/`, `@database/`, `@modules/`, `@providers/`, `@config/`
+- Group imports: NestJS imports, then local imports
+- Use absolute imports, not relative paths like `../../../`
+
+## Error Handling
+- Create error factories using `createErrorFactory` from `@shared/errors/app-errors`
+- Each module has its own `errors/` folder with error definitions
+- Errors must have: `code`, `statusCode`, and `message` function
+- Throw errors using the factory: `throw EventErrors.eventNotFound({ id })`
+
+## Code Organization
+- Keep business logic in services, not controllers
+- Controllers should be thin - only handle HTTP concerns
+- Use dependency injection for all services
+- Export services from modules if used elsewhere
+- Use JSDoc comments for public methods

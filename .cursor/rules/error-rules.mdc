@@ -1,0 +1,64 @@
+---
+alwaysApply: true
+---
+
+# Error Rules
+
+## Structure
+- Each module has its own `errors/` folder
+- Error file: `{module-name}.errors.ts`
+- Use `createErrorFactory` from `@shared/errors/app-errors`
+
+## Error Factory Pattern
+```typescript
+import { createErrorFactory } from '@shared/errors/app-errors';
+
+export const ModuleErrors = createErrorFactory({
+  resourceNotFound: {
+    code: 'RESOURCE_NOT_FOUND',
+    statusCode: 404,
+    message: (filterCriteria: Record<string, any> = {}) =>
+      `Resource not found. Filter criteria: ${JSON.stringify(filterCriteria)}`,
+  },
+  invalidInput: {
+    code: 'INVALID_INPUT',
+    statusCode: 400,
+    message: (field: string, reason: string) =>
+      `Invalid ${field}: ${reason}`,
+  },
+});
+```
+
+## Error Definition
+- `code`: UPPER_SNAKE_CASE error code (e.g., `EVENT_NOT_FOUND`)
+- `statusCode`: HTTP status code (404, 400, 500, etc.)
+- `message`: Function that returns error message, accepts parameters for context
+
+## Usage
+- Throw errors in services: `throw EventErrors.eventNotFound({ id })`
+- Errors are automatically caught by `AppErrorFilter`
+- Error response format:
+  ```typescript
+  {
+    success: false,
+    error: {
+      code: string,
+      message: string,
+      statusCode: number,
+      path: string,
+      timestamp: string,
+    }
+  }
+  ```
+
+## Error Types
+- **404**: Resource not found
+- **400**: Bad request, validation errors
+- **500**: Internal server errors
+- **409**: Conflict (e.g., duplicate entry)
+
+## Best Practices
+- Include context in error messages (IDs, filter criteria)
+- Use descriptive error codes
+- Keep error messages user-friendly but informative
+- Don't expose internal implementation details

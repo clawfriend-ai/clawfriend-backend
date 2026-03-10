@@ -1,0 +1,21 @@
+# Ignore old structure folders (to be removed later)
+src/application/
+src/common/
+src/domain/
+src/infrastructure/
+src/presentation/
+
+# Keep new structure
+!src/bootstrap/
+!src/config/
+!src/constants/
+!src/database/
+!src/decorators/
+!src/exceptions/
+!src/filters/
+!src/modules/
+!src/providers/
+!src/shared/
+!src/utils/
+!src/main.ts
+
